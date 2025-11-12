@@ -12,6 +12,7 @@ cache:
 test-and-analyze:
   stage: test-and-analyze
   script:
+    - echo "Rodando testes e análise Sonar..."
     - >
       mvn verify sonar:sonar
       -Dsonar.projectKey=$SONAR_PROJECT_KEY
@@ -25,12 +26,15 @@ deploy-to-heroku:
   stage: deploy
   image: ruby:latest
   script:
+    - echo "Instalando ferramenta de deploy (dpl)..."
     - apt-get update -qy
     - apt-get install -y ruby-dev
     - gem install dpl
+    - echo "Iniciando deploy no Heroku..."
     - >
       dpl --provider=heroku 
       --app=$HEROKU_APP_NAME 
       --api-key=$HEROKU_API_KEY
+    - echo "Deploy no Heroku concluído."
   only:
     - main
