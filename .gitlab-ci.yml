@@ -19,8 +19,8 @@ test-and-analyze:
       -Dsonar.organization=$SONAR_ORGANIZATION
       -Dsonar.host.url=$SONAR_HOST_URL
       -Dsonar.token=$SONAR_TOKEN
-  except:
-    - main
+  #except:
+    #- main
 
 deploy-to-heroku:
   stage: deploy
