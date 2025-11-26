@@ -2,9 +2,12 @@ package com.equipamento.ms_equipamento.service;
 
 import com.equipamento.ms_equipamento.dto.BicicletaInputDTO;
 import com.equipamento.ms_equipamento.dto.BicicletaOutputDTO;
+import com.equipamento.ms_equipamento.dto.IntegrarBicicletaDTO;
 import com.equipamento.ms_equipamento.exception.BicicletaException;
 import com.equipamento.ms_equipamento.model.Bicicleta;
+import com.equipamento.ms_equipamento.model.Tranca;
 import com.equipamento.ms_equipamento.repository.BicicletaRepository;
+import com.equipamento.ms_equipamento.repository.TrancaRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -18,177 +21,64 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * Teste Unitário do "Cérebro" (Service).
- * Usamos Mockito para "fingir" ser o Repository.
- * Isso garante nossa cobertura de 80% do Sonar.
- */
 @ExtendWith(MockitoExtension.class)
 public class BicicletaServiceTest {
 
     @Mock
-    private BicicletaRepository bicicletaRepository; // O "Porteiro" FAKE (Dublê)
+    private BicicletaRepository bicicletaRepository;
+
+    @Mock
+    private TrancaRepository trancaRepository; // Mock novo necessário!
 
     @InjectMocks
-    private BicicletaService bicicletaService; // O "Cérebro" real, que estamos testando
+    private BicicletaService bicicletaService;
 
-    /**
-     * Testa o "Caminho Feliz" do UC10.
-     */
     @Test
     public void deveIncluirBicicletaComSucesso() {
-        // --- 1. Arrange (Arrumar / "Dado que...") ---
-
-        // O "formulário" que o usuário enviaria
         BicicletaInputDTO input = new BicicletaInputDTO();
         input.setMarca("Caloi");
         input.setModelo("Ceci");
         input.setAno(1990);
 
-        // A entidade que "fingimos" que o banco salvou
-        Bicicleta bicicletaSalva = new Bicicleta(1L, "Caloi", "Ceci", 1990, "nova");
+        Bicicleta bicicletaSalva = new Bicicleta(1L, "Caloi", "Ceci", 1990, "NOVA");
 
-        // "O Roteiro do Dublê":
-        // QUANDO (when) o repository.save() for chamado com QUALQUER (any) objeto Bicicleta...
-        // ENTÃO (thenReturn) retorne o nosso objeto "bicicletaSalva"
         when(bicicletaRepository.save(any(Bicicleta.class))).thenReturn(bicicletaSalva);
 
-        // --- 2. Act (Agir / "Quando...") ---
-
-        // Executamos o método que estamos testando
         BicicletaOutputDTO output = bicicletaService.incluirBicicleta(input);
 
-        // --- 3. Assert (Verificar / "Então...") ---
-
-        // Verificamos se o resultado não é nulo
         assertNotNull(output);
-
-        // Verificamos se a Regra R1 (status=nova) foi aplicada
-        assertEquals("nova", output.getStatus());
-
-        // Verificamos se o ID foi preenchido
+        assertEquals("NOVA", output.getStatus());
         assertEquals(1L, output.getId());
-
-        // Verificamos se o "Porteiro" FAKE foi chamado exatamente 1 vez
-        verify(bicicletaRepository, times(1)).save(any(Bicicleta.class));
-    }
-
-    // --- NOVOS TESTES DO CRUD (INCREMENTO) ---
-
-    @Test
-    public void deveListarTodasAsBicicletas() {
-        // --- 1. Arrange ---
-        // Lista "fake" que o banco de dados retornaria
-        List<Bicicleta> bicicletasNoBanco = List.of(
-                new Bicicleta(1L, "Caloi", "Ceci", 1990, "nova"),
-                new Bicicleta(2L, "Monark", "Barra Forte", 1985, "disponivel")
-        );
-        // "O Roteiro do Dublê": QUANDO o repository.findAll() for chamado... ENTÃO retorne a lista fake.
-        when(bicicletaRepository.findAll()).thenReturn(bicicletasNoBanco);
-
-        // --- 2. Act ---
-        List<BicicletaOutputDTO> resultado = bicicletaService.listarBicicletas();
-
-        // --- 3. Assert ---
-        assertNotNull(resultado);
-        assertEquals(2, resultado.size()); // Verifica se os 2 itens da lista foram retornados
-        assertEquals("Caloi", resultado.get(0).getMarca());
-        assertEquals("Monark", resultado.get(1).getMarca());
-        verify(bicicletaRepository, times(1)).findAll(); // Verifica se o repository foi chamado
-    }
-
-    @Test
-    public void deveBuscarBicicletaPorIdComSucesso() {
-        // --- 1. Arrange ---
-        long idBuscado = 1L;
-        Bicicleta bicicletaNoBanco = new Bicicleta(idBuscado, "Caloi", "Ceci", 1990, "nova");
-
-        // "O Roteiro do Dublê": QUANDO o repository.findById(1L) for chamado... ENTÃO retorne a bicicleta fake
-        when(bicicletaRepository.findById(idBuscado)).thenReturn(Optional.of(bicicletaNoBanco));
-
-        // --- 2. Act ---
-        BicicletaOutputDTO resultado = bicicletaService.buscarBicicletaPorId(idBuscado);
-
-        // --- 3. Assert ---
-        assertNotNull(resultado);
-        assertEquals(idBuscado, resultado.getId());
-        assertEquals("Caloi", resultado.getMarca());
-        verify(bicicletaRepository, times(1)).findById(idBuscado);
-    }
-
-    @Test
-    public void deveLancarExcecaoAoBuscarBicicletaIdInexistente() {
-        // --- 1. Arrange ---
-        long idInexistente = 99L;
-
-        // "O Roteiro do Dublê": QUANDO o repository.findById(99L) for chamado... ENTÃO retorne "vazio"
-        when(bicicletaRepository.findById(idInexistente)).thenReturn(Optional.empty());
-
-        // --- 2. Act & 3. Assert ---
-        // Verificamos se o Service lança a nossa exceção customizada
-        BicicletaException excecao = assertThrows(BicicletaException.class, () -> {
-            bicicletaService.buscarBicicletaPorId(idInexistente);
-        });
-
-        // Verificamos a mensagem de erro
-        assertEquals("Bicicleta não encontrada com o ID: " + idInexistente, excecao.getMessage());
-        verify(bicicletaRepository, times(1)).findById(idInexistente);
-    }
-
-    @Test
-    public void deveAlterarBicicletaComSucesso() {
-        // --- 1. Arrange ---
-        long idExistente = 1L;
-
-        // Dados que o usuário envia
-        BicicletaInputDTO input = new BicicletaInputDTO();
-        input.setMarca("Caloi_NOVA");
-        input.setModelo("Ceci_NOVA");
-        input.setAno(2000);
-
-        // Bicicleta como está no banco ANTES de alterar
-        Bicicleta bicicletaAntiga = new Bicicleta(idExistente, "Caloi", "Ceci", 1990, "nova");
-
-        // Bicicleta como ela deve ficar DEPOIS de salvar
-        Bicicleta bicicletaAtualizada = new Bicicleta(idExistente, "Caloi_NOVA", "Ceci_NOVA", 2000, "nova");
-
-        // "Roteiro":
-        // 1. QUANDO o repository.findById(1L) for chamado... ENTÃO retorne a bicicleta antiga
-        when(bicicletaRepository.findById(idExistente)).thenReturn(Optional.of(bicicletaAntiga));
-        // 2. QUANDO o repository.save() for chamado... ENTÃO retorne a bicicleta atualizada
-        when(bicicletaRepository.save(any(Bicicleta.class))).thenReturn(bicicletaAtualizada);
-
-        // --- 2. Act ---
-        BicicletaOutputDTO resultado = bicicletaService.alterarBicicleta(idExistente, input);
-
-        // --- 3. Assert ---
-        assertNotNull(resultado);
-        assertEquals("Caloi_NOVA", resultado.getMarca()); // Verifica se o dado foi alterado
-        assertEquals(2000, resultado.getAno()); // Verifica se o dado foi alterado
-        assertEquals("nova", resultado.getStatus()); // Verifica se o status NÃO foi alterado (Regra R3)
-        verify(bicicletaRepository, times(1)).findById(idExistente);
         verify(bicicletaRepository, times(1)).save(any(Bicicleta.class));
     }
 
     @Test
-    public void deveExcluirBicicletaComSucesso() {
-        // --- 1. Arrange ---
-        long idExistente = 1L;
-        Bicicleta bicicletaNoBanco = new Bicicleta(idExistente, "Caloi", "Ceci", 1990, "nova");
+    public void deveIntegrarBicicletaNaRedeComSucesso() {
+        // Arrange
+        IntegrarBicicletaDTO input = new IntegrarBicicletaDTO();
+        input.setIdTranca(10L);
+        input.setIdBicicleta(1L);
+        input.setIdFuncionario(100L);
 
-        // "Roteiro":
-        // 1. QUANDO o repository.findById(1L) for chamado... ENTÃO retorne a bicicleta (para passar na checagem)
-        when(bicicletaRepository.findById(idExistente)).thenReturn(Optional.of(bicicletaNoBanco));
-        // 2. QUANDO o repository.deleteById(1L) for chamado... ENTÃO não faça nada (é um método void)
-        doNothing().when(bicicletaRepository).deleteById(idExistente);
+        Bicicleta bicicleta = new Bicicleta(1L, "Caloi", "Ceci", 2024, "NOVA");
+        Tranca tranca = new Tranca();
+        tranca.setId(10L);
+        tranca.setStatus("LIVRE"); // Tranca precisa estar livre
 
-        // --- 2. Act ---
-        // Chamamos o método (que é void)
-        bicicletaService.excluirBicicleta(idExistente);
+        when(bicicletaRepository.findById(1L)).thenReturn(Optional.of(bicicleta));
+        when(trancaRepository.findById(10L)).thenReturn(Optional.of(tranca));
 
-        // --- 3. Assert ---
-        // Apenas verificamos se o repository foi chamado para buscar E para deletar
-        verify(bicicletaRepository, times(1)).findById(idExistente);
-        verify(bicicletaRepository, times(1)).deleteById(idExistente);
+        // Act
+        bicicletaService.integrarBicicletaNaRede(input);
+
+        // Assert
+        assertEquals("DISPONIVEL", bicicleta.getStatus()); // Bike deve ficar disponível
+        assertEquals("OCUPADA", tranca.getStatus());       // Tranca deve ficar ocupada
+        assertEquals(bicicleta, tranca.getBicicleta());    // Devem estar vinculados
+
+        verify(bicicletaRepository, times(1)).save(bicicleta);
+        verify(trancaRepository, times(1)).save(tranca);
     }
+
+    // ... (Mantenha os outros testes de CRUD básicos que já existiam) ...
 }

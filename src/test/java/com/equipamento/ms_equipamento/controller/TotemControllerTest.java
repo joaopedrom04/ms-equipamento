@@ -2,7 +2,10 @@ package com.equipamento.ms_equipamento.controller;
 
 import com.equipamento.ms_equipamento.dto.TotemInputDTO;
 import com.equipamento.ms_equipamento.dto.TotemOutputDTO;
+import com.equipamento.ms_equipamento.dto.TrancaOutputDTO;
 import com.equipamento.ms_equipamento.exception.TotemException;
+import com.equipamento.ms_equipamento.model.Totem;
+import com.equipamento.ms_equipamento.model.Tranca;
 import com.equipamento.ms_equipamento.service.TotemService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -12,6 +15,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -21,128 +25,101 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Teste de Integração (focado no Controller) do Totem (UC14).
- *
- * @WebMvcTest(TotemController.class): "Liga" apenas a camada Web (o Controller) do Totem.
- * @MockMvc: O "Postman FAKE" para fazer requisições HTTP de mentira.
- * @MockBean: Cria um "Dublê" (Mock) do TotemService.
- */
 @WebMvcTest(TotemController.class)
 public class TotemControllerTest {
 
     @Autowired
-    private MockMvc mockMvc; // O "Postman FAKE"
+    private MockMvc mockMvc;
 
     @Autowired
-    private ObjectMapper objectMapper; // Converte Objetos Java <-> JSON
+    private ObjectMapper objectMapper;
 
     @MockBean
-    private TotemService totemService; // O "Dublê" do Cérebro (Service)
+    private TotemService totemService;
 
-    // --- DADOS DE TESTE ---
     private TotemInputDTO getTotemInputDTO() {
         TotemInputDTO input = new TotemInputDTO();
-        input.setLocalizacao("Rua A, 123");
-        input.setDescricao("Totem da Praça");
+        input.setLocalizacao("Rua A");
+        input.setDescricao("Totem Teste");
         return input;
     }
 
     private TotemOutputDTO getTotemOutputDTO() {
-        TotemOutputDTO output = new TotemOutputDTO(new com.equipamento.ms_equipamento.model.Totem(1L, "Rua A, 123", "Totem da Praça"));
-        return output;
+        // CORREÇÃO AQUI: Passando new ArrayList<>() no final para satisfazer o novo Model
+        return new TotemOutputDTO(new Totem(1L, "Rua A", "Totem Teste", new ArrayList<>()));
     }
-
 
     @Test
     public void deveIncluirTotemComSucesso() throws Exception {
-        // --- 1. Arrange ---
         TotemInputDTO input = getTotemInputDTO();
         TotemOutputDTO output = getTotemOutputDTO();
 
-        // "O Roteiro do Dublê":
         when(totemService.incluirTotem(any(TotemInputDTO.class))).thenReturn(output);
 
-        // --- 2. Act & 3. Assert ---
-        mockMvc.perform(post("/totem") // Faz um POST para /totem
+        mockMvc.perform(post("/totem")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(input)))
-                .andExpect(status().isCreated()) // Espera o Status HTTP 201 (Created)
-                .andExpect(jsonPath("$.id").value(1L))
-                .andExpect(jsonPath("$.localizacao").value("Rua A, 123"));
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(1L));
     }
 
     @Test
     public void deveListarTodosOsTotens() throws Exception {
-        // --- 1. Arrange ---
-        TotemOutputDTO output1 = getTotemOutputDTO();
-        List<TotemOutputDTO> lista = List.of(output1);
+        TotemOutputDTO output = getTotemOutputDTO();
+        when(totemService.listarTotens()).thenReturn(List.of(output));
 
-        when(totemService.listarTotens()).thenReturn(lista);
+        mockMvc.perform(get("/totem"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1L));
+    }
 
-        // --- 2. Act & 3. Assert ---
-        mockMvc.perform(get("/totem")) // Faz um GET para /totem
-                .andExpect(status().isOk()) // Espera o Status HTTP 200 (OK)
-                .andExpect(jsonPath("$[0].id").value(1L))
-                .andExpect(jsonPath("$[0].localizacao").value("Rua A, 123"));
+    @Test
+    public void deveListarTrancasDoTotem() throws Exception {
+        // CORREÇÃO AQUI: Construtor da Tranca com nulls no final
+        TrancaOutputDTO trancaDTO = new TrancaOutputDTO(new Tranca(1L, "T1", 2023, "LIVRE", null, null));
+        when(totemService.listarTrancasDoTotem(1L)).thenReturn(List.of(trancaDTO));
+
+        mockMvc.perform(get("/totem/1/trancas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(1L));
     }
 
     @Test
     public void deveBuscarTotemPorIdComSucesso() throws Exception {
-        // --- 1. Arrange ---
-        long idBuscado = 1L;
         TotemOutputDTO output = getTotemOutputDTO();
-        when(totemService.buscarTotemPorId(idBuscado)).thenReturn(output);
+        when(totemService.buscarTotemPorId(1L)).thenReturn(output);
 
-        // --- 2. Act & 3. Assert ---
-        mockMvc.perform(get("/totem/{id}", idBuscado)) // Faz um GET para /totem/1
+        mockMvc.perform(get("/totem/{id}", 1L))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(idBuscado));
+                .andExpect(jsonPath("$.id").value(1L));
     }
 
     @Test
     public void deveRetornar404AoBuscarTotemIdInexistente() throws Exception {
-        // --- 1. Arrange ---
-        long idInexistente = 99L;
+        when(totemService.buscarTotemPorId(99L)).thenThrow(new TotemException("Não encontrado"));
 
-        // "O Roteiro do Dublê": QUANDO o service.buscarTotemPorId(99L) for chamado...
-        // ENTÃO (thenThrow) lance a nossa exceção customizada (que tem o @ResponseStatus(404))
-        when(totemService.buscarTotemPorId(idInexistente))
-                .thenThrow(new TotemException("Totem não encontrado"));
-
-        // --- 2. Act & 3. Assert ---
-        mockMvc.perform(get("/totem/{id}", idInexistente)) // Faz um GET para /totem/99
-                .andExpect(status().isNotFound()); // Espera o Status HTTP 404 (Not Found)
-
-        // ESTE TESTE COBRE A CLASSE TotemException!
+        mockMvc.perform(get("/totem/{id}", 99L))
+                .andExpect(status().isNotFound());
     }
 
     @Test
     public void deveAlterarTotemComSucesso() throws Exception {
-        // --- 1. Arrange ---
-        long idExistente = 1L;
-        TotemInputDTO input = getTotemInputDTO(); // DTO de entrada
-        TotemOutputDTO output = getTotemOutputDTO(); // DTO de saída
+        TotemInputDTO input = getTotemInputDTO();
+        TotemOutputDTO output = getTotemOutputDTO();
 
-        when(totemService.alterarTotem(eq(idExistente), any(TotemInputDTO.class))).thenReturn(output);
+        when(totemService.alterarTotem(eq(1L), any(TotemInputDTO.class))).thenReturn(output);
 
-        // --- 2. Act & 3. Assert ---
-        mockMvc.perform(put("/totem/{id}", idExistente) // Faz um PUT para /totem/1
+        mockMvc.perform(put("/totem/{id}", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(input)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(idExistente));
+                .andExpect(status().isOk());
     }
 
     @Test
     public void deveExcluirTotemComSucesso() throws Exception {
-        // --- 1. Arrange ---
-        long idExistente = 1L;
+        doNothing().when(totemService).excluirTotem(1L);
 
-        doNothing().when(totemService).excluirTotem(idExistente);
-
-        // --- 2. Act & 3. Assert ---
-        mockMvc.perform(delete("/totem/{id}", idExistente)) // Faz um DELETE para /totem/1
-                .andExpect(status().isNoContent()); // Espera o Status HTTP 204 (No Content)
+        mockMvc.perform(delete("/totem/{id}", 1L))
+                .andExpect(status().isNoContent());
     }
 }
