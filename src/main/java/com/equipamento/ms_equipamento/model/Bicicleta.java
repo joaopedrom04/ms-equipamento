@@ -11,31 +11,26 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Representa a Entidade Bicicleta (o "molde" da tabela no banco de dados).
- * Esta classe é usada APENAS internamente (Service e Repository).
- * Ela NUNCA deve ser enviada ou recebida pela API.
- */
 @Entity
 @Table(name = "bicicletas")
-@Data // Adiciona Getters, Setters, toString, etc. (Lombok)
-@NoArgsConstructor // Adiciona construtor vazio (Obrigatório para JPA)
-@AllArgsConstructor // Adiciona construtor com todos os campos
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Bicicleta {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id; // "Número da bicicleta" (Regra R5: gerado pelo sistema)
+    private Long id;
 
-    @NotBlank(message = "Marca é obrigatória") // Regra R2
+    @NotBlank(message = "Marca é obrigatória")
     private String marca;
 
-    @NotBlank(message = "Modelo é obrigatório") // Regra R2
+    @NotBlank(message = "Modelo é obrigatório")
     private String modelo;
 
-    @NotNull(message = "Ano é obrigatório") // Regra R2
+    @NotNull(message = "Ano é obrigatório")
     private Integer ano;
 
     @NotBlank
-    private String status; // Regra R1: Será definido como "nova" pelo Service
+    private String status;
 }

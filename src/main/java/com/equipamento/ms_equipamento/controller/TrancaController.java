@@ -20,7 +20,6 @@ public class TrancaController {
         this.trancaService = trancaService;
     }
 
-    // --- CRUD ---
     @PostMapping
     public ResponseEntity<TrancaOutputDTO> incluirTranca(@Valid @RequestBody TrancaInputDTO input) {
         TrancaOutputDTO output = trancaService.incluirTranca(input);
@@ -48,8 +47,6 @@ public class TrancaController {
         return ResponseEntity.noContent().build();
     }
 
-    // --- AÇÕES OPERACIONAIS (NOVOS) ---
-
     @PostMapping("/integrarNaRede")
     public ResponseEntity<Void> integrarTrancaNaRede(@Valid @RequestBody IntegrarTrancaDTO input) {
         trancaService.integrarTrancaNaRede(input);
@@ -70,7 +67,6 @@ public class TrancaController {
 
     @PostMapping("/{id}/trancar")
     public ResponseEntity<TrancaOutputDTO> trancar(@PathVariable Long id, @RequestBody(required = false) AcaoTrancaDTO input) {
-        // O input pode ser nulo ou ter bicicleta nula, o service trata
         Long idBicicleta = (input != null) ? input.getBicicleta() : null;
         return ResponseEntity.ok(trancaService.trancar(id, idBicicleta));
     }

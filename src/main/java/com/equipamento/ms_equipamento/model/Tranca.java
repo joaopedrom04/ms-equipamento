@@ -14,43 +14,30 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Representa a Entidade Tranca (o "molde" da tabela no banco de dados).
- * (UC13)
- */
 @Entity
-@Table(name = "trancas") // Nome da tabela no banco
-@Data // Adiciona Getters, Setters, toString, etc. (Lombok)
-@NoArgsConstructor // Adiciona construtor vazio (Obrigatório para JPA)
-@AllArgsConstructor // Adiciona construtor com todos os campos
+@Table(name = "trancas")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Tranca {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id; // "Número" (Regra R3: gerado pelo sistema, não pode editar)
+    private Long id;
 
-    @NotBlank(message = "Modelo é obrigatório") // Regra R2
+    @NotBlank(message = "Modelo é obrigatório")
     private String modelo;
 
-    @NotNull(message = "Ano de fabricação é obrigatório") // Regra R2
+    @NotNull(message = "Ano de fabricação é obrigatório")
     private Integer anoDeFabricacao;
 
     @NotBlank
-    private String status; // Regra R1: Será definido como "nova" pelo Service
+    private String status;
 
-    /**
-     * Relacionamento: Muitas Trancas pertencem a UM Totem.
-     * Cria a coluna "totem_id" no banco de dados.
-     */
     @ManyToOne
     @JoinColumn(name = "totem_id")
     private Totem totem;
 
-    /**
-     * Relacionamento: Uma Tranca pode ter UMA Bicicleta presa nela.
-     * Cria a coluna "bicicleta_id" no banco de dados.
-     * Pode ser null (se a tranca estiver vazia).
-     */
     @OneToOne
     @JoinColumn(name = "bicicleta_id")
     private Bicicleta bicicleta;

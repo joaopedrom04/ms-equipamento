@@ -21,13 +21,8 @@ public class DadosService {
     }
 
     public void restaurarBanco() {
-        // 1. Apaga as Trancas primeiro (pois elas referenciam os Totens)
         trancaRepository.deleteAll();
-
-        // 2. Apaga os Totens (agora que estão "livres")
         totemRepository.deleteAll();
-
-        // 3. Apaga as Bicicletas
         bicicletaRepository.deleteAll();
     }
 }

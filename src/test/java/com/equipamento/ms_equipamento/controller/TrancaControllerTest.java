@@ -22,14 +22,13 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 @WebMvcTest(TrancaController.class)
-public class TrancaControllerTest {
+class TrancaControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -48,12 +47,11 @@ public class TrancaControllerTest {
     }
 
     private TrancaOutputDTO getTrancaOutputDTO() {
-        // Construtor com 6 argumentos (null, null no final)
         return new TrancaOutputDTO(new Tranca(1L, "Modelo X", 2023, "NOVA", null, null));
     }
 
     @Test
-    public void deveIncluirTrancaComSucesso() throws Exception {
+    void deveIncluirTrancaComSucesso() throws Exception {
         TrancaInputDTO input = getTrancaInputDTO();
         TrancaOutputDTO output = getTrancaOutputDTO();
 
@@ -67,7 +65,7 @@ public class TrancaControllerTest {
     }
 
     @Test
-    public void deveListarTodasAsTrancas() throws Exception {
+    void deveListarTodasAsTrancas() throws Exception {
         when(trancaService.listarTrancas()).thenReturn(List.of(getTrancaOutputDTO()));
         mockMvc.perform(get("/tranca"))
                 .andExpect(status().isOk())
@@ -75,21 +73,21 @@ public class TrancaControllerTest {
     }
 
     @Test
-    public void deveBuscarTrancaPorId() throws Exception {
+    void deveBuscarTrancaPorId() throws Exception {
         when(trancaService.buscarTrancaPorId(1L)).thenReturn(getTrancaOutputDTO());
         mockMvc.perform(get("/tranca/1"))
                 .andExpect(status().isOk());
     }
 
     @Test
-    public void deveRetornarErroAoBuscarTrancaInexistente() throws Exception {
+    void deveRetornarErroAoBuscarTrancaInexistente() throws Exception {
         when(trancaService.buscarTrancaPorId(99L)).thenThrow(new TrancaException("Não encontrada"));
         mockMvc.perform(get("/tranca/99"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    public void deveAlterarTranca() throws Exception {
+    void deveAlterarTranca() throws Exception {
         when(trancaService.alterarTranca(eq(1L), any(TrancaInputDTO.class))).thenReturn(getTrancaOutputDTO());
         mockMvc.perform(put("/tranca/1")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -98,13 +96,13 @@ public class TrancaControllerTest {
     }
 
     @Test
-    public void deveExcluirTranca() throws Exception {
+    void deveExcluirTranca() throws Exception {
         doNothing().when(trancaService).excluirTranca(1L);
         mockMvc.perform(delete("/tranca/1")).andExpect(status().isNoContent());
     }
 
     @Test
-    public void deveIntegrarTrancaNaRede() throws Exception {
+    void deveIntegrarTrancaNaRede() throws Exception {
         IntegrarTrancaDTO input = new IntegrarTrancaDTO();
         input.setIdTotem(1L);
         input.setIdTranca(1L);
@@ -119,7 +117,7 @@ public class TrancaControllerTest {
     }
 
     @Test
-    public void deveRetirarTrancaDaRede() throws Exception {
+    void deveRetirarTrancaDaRede() throws Exception {
         RetirarTrancaDTO input = new RetirarTrancaDTO();
         input.setIdTotem(1L);
         input.setIdTranca(1L);
@@ -135,7 +133,7 @@ public class TrancaControllerTest {
     }
 
     @Test
-    public void deveTrancarComSucesso() throws Exception {
+    void deveTrancarComSucesso() throws Exception {
         AcaoTrancaDTO input = new AcaoTrancaDTO();
         input.setBicicleta(1L);
         TrancaOutputDTO output = getTrancaOutputDTO();
@@ -150,7 +148,7 @@ public class TrancaControllerTest {
     }
 
     @Test
-    public void deveDestrancarComSucesso() throws Exception {
+    void deveDestrancarComSucesso() throws Exception {
         AcaoTrancaDTO input = new AcaoTrancaDTO();
         TrancaOutputDTO output = getTrancaOutputDTO();
         output.setStatus("LIVRE");
@@ -164,7 +162,7 @@ public class TrancaControllerTest {
     }
 
     @Test
-    public void deveBuscarBicicletaNaTranca() throws Exception {
+    void deveBuscarBicicletaNaTranca() throws Exception {
         Bicicleta bike = new Bicicleta(1L, "Caloi", "Modelo", 2023, "NOVA");
         when(trancaService.getBicicletaNaTranca(1L)).thenReturn(bike);
 
@@ -174,7 +172,7 @@ public class TrancaControllerTest {
     }
 
     @Test
-    public void deveAlterarStatusManualmente() throws Exception {
+    void deveAlterarStatusManualmente() throws Exception {
         TrancaOutputDTO output = getTrancaOutputDTO();
         output.setStatus("EM_REPARO");
         when(trancaService.alterarStatus(1L, "EM_REPARO")).thenReturn(output);
