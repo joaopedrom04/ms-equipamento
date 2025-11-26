@@ -12,5 +12,5 @@ public class RetirarTrancaDTO {
     @NotNull
     private Long idFuncionario;
     @NotNull
-    private String statusAcaoReparador; // "APOSENTADA" ou "EM_REPARO"
+    private String statusAcaoReparador;
 }

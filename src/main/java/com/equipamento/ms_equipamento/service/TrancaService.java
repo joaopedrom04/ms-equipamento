@@ -1,6 +1,5 @@
 package com.equipamento.ms_equipamento.service;
 
-import com.equipamento.ms_equipamento.dto.AcaoTrancaDTO;
 import com.equipamento.ms_equipamento.dto.IntegrarTrancaDTO;
 import com.equipamento.ms_equipamento.dto.RetirarTrancaDTO;
 import com.equipamento.ms_equipamento.dto.TrancaInputDTO;
@@ -15,7 +14,6 @@ import com.equipamento.ms_equipamento.repository.TrancaRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class TrancaService {
@@ -24,14 +22,12 @@ public class TrancaService {
     private final TotemRepository totemRepository;
     private final BicicletaRepository bicicletaRepository;
 
-    // --- CONSTANTES PARA EVITAR CODE SMELL NO SONAR ---
     private static final String STATUS_NOVA = "NOVA";
     private static final String STATUS_LIVRE = "LIVRE";
     private static final String STATUS_OCUPADA = "OCUPADA";
     private static final String STATUS_EM_REPARO = "EM_REPARO";
-    private static final String STATUS_APOSENTADA = "APOSENTADA";
-    private static final String STATUS_DISPONIVEL = "DISPONIVEL"; // Para a bicicleta
-    private static final String STATUS_EM_USO = "EM_USO"; // Para a bicicleta
+    private static final String STATUS_DISPONIVEL = "DISPONIVEL";
+    private static final String STATUS_EM_USO = "EM_USO";
 
     public TrancaService(TrancaRepository trancaRepository,
                          TotemRepository totemRepository,
@@ -40,8 +36,6 @@ public class TrancaService {
         this.totemRepository = totemRepository;
         this.bicicletaRepository = bicicletaRepository;
     }
-
-    // --- CRUD BÁSICO ---
 
     public TrancaOutputDTO incluirTranca(TrancaInputDTO input) {
         Tranca tranca = new Tranca();
@@ -53,7 +47,10 @@ public class TrancaService {
     }
 
     public List<TrancaOutputDTO> listarTrancas() {
-        return trancaRepository.findAll().stream().map(TrancaOutputDTO::new).collect(Collectors.toList());
+        return trancaRepository.findAll()
+                .stream()
+                .map(TrancaOutputDTO::new)
+                .toList();
     }
 
     public TrancaOutputDTO buscarTrancaPorId(Long id) {
@@ -69,18 +66,16 @@ public class TrancaService {
 
     public void excluirTranca(Long id) {
         Tranca tranca = encontrarTranca(id);
-        if(tranca.getBicicleta() != null) {
+        if (tranca.getBicicleta() != null) {
             throw new TrancaException("Não é possível excluir tranca com bicicleta presa.");
         }
         trancaRepository.deleteById(id);
     }
 
-    // --- UC11: INTEGRAR NA REDE ---
     public void integrarTrancaNaRede(IntegrarTrancaDTO input) {
         Tranca tranca = encontrarTranca(input.getIdTranca());
         String status = tranca.getStatus().toUpperCase();
 
-        // Validação usando constantes ou string literals dentro do equals (o Sonar aceita se for validação)
         if (!STATUS_NOVA.equals(status) && !STATUS_EM_REPARO.equals(status) && !"EM REPARO".equals(status)) {
             throw new TrancaException("Status inválido. Tranca deve ser NOVA ou EM_REPARO.");
         }
@@ -88,11 +83,10 @@ public class TrancaService {
                 .orElseThrow(() -> new TrancaException("Totem não encontrado: " + input.getIdTotem()));
 
         tranca.setTotem(totem);
-        tranca.setStatus(STATUS_LIVRE); // Uso da constante
+        tranca.setStatus(STATUS_LIVRE);
         trancaRepository.save(tranca);
     }
 
-    // --- UC12: RETIRAR DA REDE ---
     public void retirarTrancaDaRede(RetirarTrancaDTO input) {
         Tranca tranca = encontrarTranca(input.getIdTranca());
         Totem totem = totemRepository.findById(input.getIdTotem())
@@ -112,7 +106,6 @@ public class TrancaService {
         trancaRepository.save(tranca);
     }
 
-    // --- GET BICICLETA NA TRANCA ---
     public Bicicleta getBicicletaNaTranca(Long idTranca) {
         Tranca tranca = encontrarTranca(idTranca);
         if (tranca.getBicicleta() == null) {
@@ -121,7 +114,6 @@ public class TrancaService {
         return tranca.getBicicleta();
     }
 
-    // --- TRANCAR (Simulação Hardware) ---
     public TrancaOutputDTO trancar(Long idTranca, Long idBicicleta) {
         Tranca tranca = encontrarTranca(idTranca);
 
@@ -129,33 +121,29 @@ public class TrancaService {
             Bicicleta bike = bicicletaRepository.findById(idBicicleta)
                     .orElseThrow(() -> new TrancaException("Bicicleta não encontrada"));
             tranca.setBicicleta(bike);
-            bike.setStatus(STATUS_DISPONIVEL); // Uso da constante
+            bike.setStatus(STATUS_DISPONIVEL);
             bicicletaRepository.save(bike);
         }
 
-        tranca.setStatus(STATUS_OCUPADA); // Uso da constante
+        tranca.setStatus(STATUS_OCUPADA);
         return new TrancaOutputDTO(trancaRepository.save(tranca));
     }
 
-    // --- DESTRANCAR (Simulação Hardware) ---
     public TrancaOutputDTO destrancar(Long idTranca, Long idBicicleta) {
         Tranca tranca = encontrarTranca(idTranca);
 
-        if (idBicicleta != null) {
-            if (tranca.getBicicleta() != null && tranca.getBicicleta().getId().equals(idBicicleta)) {
-                Bicicleta bike = tranca.getBicicleta();
-                bike.setStatus(STATUS_EM_USO); // Uso da constante
-                bicicletaRepository.save(bike);
+        if (idBicicleta != null && tranca.getBicicleta() != null && tranca.getBicicleta().getId().equals(idBicicleta)) {
+            Bicicleta bike = tranca.getBicicleta();
+            bike.setStatus(STATUS_EM_USO);
+            bicicletaRepository.save(bike);
 
-                tranca.setBicicleta(null);
-            }
+            tranca.setBicicleta(null);
         }
 
-        tranca.setStatus(STATUS_LIVRE); // Uso da constante
+        tranca.setStatus(STATUS_LIVRE);
         return new TrancaOutputDTO(trancaRepository.save(tranca));
     }
 
-    // --- ALTERAR STATUS (AUXILIAR) ---
     public TrancaOutputDTO alterarStatus(Long idTranca, String acao) {
         Tranca tranca = encontrarTranca(idTranca);
 

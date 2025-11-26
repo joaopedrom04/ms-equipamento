@@ -16,33 +16,24 @@ import lombok.ToString;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Representa a Entidade Totem (o "molde" da tabela no banco de dados).
- * (UC14)
- */
 @Entity
-@Table(name = "totens") // Nome da tabela no banco
-@Data // Adiciona Getters, Setters, toString, etc. (Lombok)
-@NoArgsConstructor // Adiciona construtor vazio (Obrigatório para JPA)
-@AllArgsConstructor // Adiciona construtor com todos os campos
+@Table(name = "totens")
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class Totem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id; // "Número" (Regra R2: gerado pelo sistema)
+    private Long id;
 
-    @NotBlank(message = "Localização é obrigatória") // Regra R1
+    @NotBlank(message = "Localização é obrigatória")
     private String localizacao;
 
-    @NotBlank(message = "Descrição é obrigatória") // Regra R1
+    @NotBlank(message = "Descrição é obrigatória")
     private String descricao;
 
-    /**
-     * Relacionamento: Um Totem possui VÁRIAS Trancas.
-     * mappedBy = "totem": Indica que o "dono" da chave estrangeira é a classe Tranca.
-     * cascade = CascadeType.ALL: Se deletar o Totem, deleta as trancas junto (cuidado com isso no futuro, mas ok pro MVP).
-     */
     @OneToMany(mappedBy = "totem", cascade = CascadeType.ALL)
-    @ToString.Exclude // Evita loop infinito ao imprimir o objeto no console
+    @ToString.Exclude
     private List<Tranca> trancas = new ArrayList<>();
 }
