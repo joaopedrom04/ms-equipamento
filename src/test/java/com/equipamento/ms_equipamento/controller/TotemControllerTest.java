@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(TotemController.class)
-public class TotemControllerTest {
+class TotemControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -45,12 +45,11 @@ public class TotemControllerTest {
     }
 
     private TotemOutputDTO getTotemOutputDTO() {
-        // Passando new ArrayList<>() no final para satisfazer o novo Model
         return new TotemOutputDTO(new Totem(1L, "Rua A", "Totem Teste", new ArrayList<>()));
     }
 
     @Test
-    public void deveIncluirTotemComSucesso() throws Exception {
+    void deveIncluirTotemComSucesso() throws Exception {
         TotemInputDTO input = getTotemInputDTO();
         TotemOutputDTO output = getTotemOutputDTO();
 
@@ -64,7 +63,7 @@ public class TotemControllerTest {
     }
 
     @Test
-    public void deveListarTodosOsTotens() throws Exception {
+    void deveListarTodosOsTotens() throws Exception {
         TotemOutputDTO output = getTotemOutputDTO();
         when(totemService.listarTotens()).thenReturn(List.of(output));
 
@@ -74,7 +73,7 @@ public class TotemControllerTest {
     }
 
     @Test
-    public void deveListarTrancasDoTotem() throws Exception {
+    void deveListarTrancasDoTotem() throws Exception {
         TrancaOutputDTO trancaDTO = new TrancaOutputDTO(new Tranca(1L, "T1", 2023, "LIVRE", null, null));
         when(totemService.listarTrancasDoTotem(1L)).thenReturn(List.of(trancaDTO));
 
@@ -84,8 +83,7 @@ public class TotemControllerTest {
     }
 
     @Test
-    public void deveListarBicicletasDoTotem() throws Exception {
-        // Adicionado teste para listar bicicletas (lista vazia ou cheia)
+    void deveListarBicicletasDoTotem() throws Exception {
         when(totemService.listarBicicletasDoTotem(1L)).thenReturn(List.of());
 
         mockMvc.perform(get("/totem/1/bicicletas"))
@@ -94,7 +92,7 @@ public class TotemControllerTest {
     }
 
     @Test
-    public void deveBuscarTotemPorIdComSucesso() throws Exception {
+    void deveBuscarTotemPorIdComSucesso() throws Exception {
         TotemOutputDTO output = getTotemOutputDTO();
         when(totemService.buscarTotemPorId(1L)).thenReturn(output);
 
@@ -104,7 +102,7 @@ public class TotemControllerTest {
     }
 
     @Test
-    public void deveRetornar404AoBuscarTotemIdInexistente() throws Exception {
+    void deveRetornar404AoBuscarTotemIdInexistente() throws Exception {
         when(totemService.buscarTotemPorId(99L)).thenThrow(new TotemException("Não encontrado"));
 
         mockMvc.perform(get("/totem/{id}", 99L))
@@ -112,7 +110,7 @@ public class TotemControllerTest {
     }
 
     @Test
-    public void deveAlterarTotemComSucesso() throws Exception {
+    void deveAlterarTotemComSucesso() throws Exception {
         TotemInputDTO input = getTotemInputDTO();
         TotemOutputDTO output = getTotemOutputDTO();
 
@@ -126,7 +124,7 @@ public class TotemControllerTest {
     }
 
     @Test
-    public void deveExcluirTotemComSucesso() throws Exception {
+    void deveExcluirTotemComSucesso() throws Exception {
         doNothing().when(totemService).excluirTotem(1L);
 
         mockMvc.perform(delete("/totem/{id}", 1L))
@@ -134,8 +132,7 @@ public class TotemControllerTest {
     }
 
     @Test
-    public void deveRetornarErroAoExcluirTotemComTrancas() throws Exception {
-        // Novo teste para cobrir a exceção no delete
+    void deveRetornarErroAoExcluirTotemComTrancas() throws Exception {
         doThrow(new TotemException("Totem ocupado")).when(totemService).excluirTotem(1L);
 
         mockMvc.perform(delete("/totem/{id}", 1L))

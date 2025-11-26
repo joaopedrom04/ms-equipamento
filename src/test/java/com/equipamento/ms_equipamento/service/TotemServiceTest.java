@@ -22,7 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-public class TotemServiceTest {
+class TotemServiceTest {
 
     @Mock
     private TotemRepository totemRepository;
@@ -31,7 +31,7 @@ public class TotemServiceTest {
     private TotemService totemService;
 
     @Test
-    public void deveIncluirTotemComSucesso() {
+    void deveIncluirTotemComSucesso() {
         TotemInputDTO input = new TotemInputDTO();
         input.setLocalizacao("Loc");
         input.setDescricao("Desc");
@@ -45,19 +45,19 @@ public class TotemServiceTest {
     }
 
     @Test
-    public void deveListarTotens() {
+    void deveListarTotens() {
         when(totemRepository.findAll()).thenReturn(List.of(new Totem()));
         assertFalse(totemService.listarTotens().isEmpty());
     }
 
     @Test
-    public void deveBuscarPorId() {
+    void deveBuscarPorId() {
         when(totemRepository.findById(1L)).thenReturn(Optional.of(new Totem()));
         assertNotNull(totemService.buscarTotemPorId(1L));
     }
 
     @Test
-    public void deveAlterarTotem() {
+    void deveAlterarTotem() {
         TotemInputDTO input = new TotemInputDTO();
         input.setLocalizacao("New");
         when(totemRepository.findById(1L)).thenReturn(Optional.of(new Totem()));
@@ -66,7 +66,7 @@ public class TotemServiceTest {
     }
 
     @Test
-    public void deveExcluirTotemVazio() {
+    void deveExcluirTotemVazio() {
         Totem totem = new Totem(1L, "A", "D", new ArrayList<>());
         when(totemRepository.findById(1L)).thenReturn(Optional.of(totem));
 
@@ -75,9 +75,9 @@ public class TotemServiceTest {
     }
 
     @Test
-    public void naoDeveExcluirTotemComTrancas() {
+    void naoDeveExcluirTotemComTrancas() {
         Totem totem = new Totem(1L, "A", "D", new ArrayList<>());
-        totem.getTrancas().add(new Tranca()); // Tem tranca!
+        totem.getTrancas().add(new Tranca());
 
         when(totemRepository.findById(1L)).thenReturn(Optional.of(totem));
 
@@ -86,7 +86,7 @@ public class TotemServiceTest {
     }
 
     @Test
-    public void deveListarTrancasDoTotem() {
+    void deveListarTrancasDoTotem() {
         Totem totem = new Totem(1L, "A", "D", new ArrayList<>());
         totem.getTrancas().add(new Tranca());
         when(totemRepository.findById(1L)).thenReturn(Optional.of(totem));
@@ -95,20 +95,19 @@ public class TotemServiceTest {
     }
 
     @Test
-    public void deveListarBicicletasDoTotem() {
+    void deveListarBicicletasDoTotem() {
         Totem totem = new Totem(1L, "A", "D", new ArrayList<>());
 
         Tranca trancaComBike = new Tranca();
-        trancaComBike.setBicicleta(new Bicicleta()); // Tem bike
+        trancaComBike.setBicicleta(new Bicicleta());
 
-        Tranca trancaVazia = new Tranca(); // Não tem bike
+        Tranca trancaVazia = new Tranca();
 
         totem.getTrancas().add(trancaComBike);
         totem.getTrancas().add(trancaVazia);
 
         when(totemRepository.findById(1L)).thenReturn(Optional.of(totem));
 
-        // Deve retornar apenas 1 bicicleta (a da tranca ocupada)
         assertEquals(1, totemService.listarBicicletasDoTotem(1L).size());
     }
 }

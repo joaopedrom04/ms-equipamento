@@ -3,10 +3,7 @@ package com.equipamento.ms_equipamento.dto;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 
-/**
- * DTO para o endpoint POST /tranca/integrarNaRede
- * Representa a ação do reparador instalando uma tranca no totem.
- */
+
 @Data
 public class IntegrarTrancaDTO {
 

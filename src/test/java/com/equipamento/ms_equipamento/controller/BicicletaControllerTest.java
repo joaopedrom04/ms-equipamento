@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(BicicletaController.class)
-public class BicicletaControllerTest {
+class BicicletaControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -47,7 +47,7 @@ public class BicicletaControllerTest {
     }
 
     @Test
-    public void deveIncluirBicicletaComSucesso() throws Exception {
+    void deveIncluirBicicletaComSucesso() throws Exception {
         BicicletaInputDTO input = getBicicletaInputDTO();
         BicicletaOutputDTO output = getBicicletaOutputDTO();
 
@@ -61,7 +61,7 @@ public class BicicletaControllerTest {
     }
 
     @Test
-    public void deveListarTodasAsBicicletas() throws Exception {
+    void deveListarTodasAsBicicletas() throws Exception {
         when(bicicletaService.listarBicicletas()).thenReturn(List.of(getBicicletaOutputDTO()));
 
         mockMvc.perform(get("/bicicleta"))
@@ -70,7 +70,7 @@ public class BicicletaControllerTest {
     }
 
     @Test
-    public void deveBuscarBicicletaPorIdComSucesso() throws Exception {
+    void deveBuscarBicicletaPorIdComSucesso() throws Exception {
         when(bicicletaService.buscarBicicletaPorId(1L)).thenReturn(getBicicletaOutputDTO());
 
         mockMvc.perform(get("/bicicleta/{id}", 1L))
@@ -79,7 +79,7 @@ public class BicicletaControllerTest {
     }
 
     @Test
-    public void deveRetornar404AoBuscarBicicletaInexistente() throws Exception {
+    void deveRetornar404AoBuscarBicicletaInexistente() throws Exception {
         when(bicicletaService.buscarBicicletaPorId(99L)).thenThrow(new BicicletaException("Não encontrada"));
 
         mockMvc.perform(get("/bicicleta/{id}", 99L))
@@ -87,7 +87,7 @@ public class BicicletaControllerTest {
     }
 
     @Test
-    public void deveAlterarBicicletaComSucesso() throws Exception {
+    void deveAlterarBicicletaComSucesso() throws Exception {
         when(bicicletaService.alterarBicicleta(eq(1L), any(BicicletaInputDTO.class))).thenReturn(getBicicletaOutputDTO());
 
         mockMvc.perform(put("/bicicleta/{id}", 1L)
@@ -97,17 +97,15 @@ public class BicicletaControllerTest {
     }
 
     @Test
-    public void deveExcluirBicicletaComSucesso() throws Exception {
+    void deveExcluirBicicletaComSucesso() throws Exception {
         doNothing().when(bicicletaService).excluirBicicleta(1L);
 
         mockMvc.perform(delete("/bicicleta/{id}", 1L))
                 .andExpect(status().isNoContent());
     }
 
-    // --- TESTES DE INTEGRAÇÃO ---
-
     @Test
-    public void deveIntegrarBicicletaNaRede() throws Exception {
+    void deveIntegrarBicicletaNaRede() throws Exception {
         IntegrarBicicletaDTO input = new IntegrarBicicletaDTO();
         input.setIdTranca(1L);
         input.setIdBicicleta(1L);
@@ -122,24 +120,22 @@ public class BicicletaControllerTest {
     }
 
     @Test
-    public void deveRetornarErroAoIntegrarSeFalhar() throws Exception {
-        // CORREÇÃO: Preenchemos o DTO para passar pelo @Valid
+    void deveRetornarErroAoIntegrarSeFalhar() throws Exception {
         IntegrarBicicletaDTO input = new IntegrarBicicletaDTO();
         input.setIdBicicleta(1L);
         input.setIdTranca(1L);
         input.setIdFuncionario(1L);
 
-        // Simula erro de negócio (Service lançando erro)
         doThrow(new BicicletaException("Erro de validação")).when(bicicletaService).integrarBicicletaNaRede(any());
 
         mockMvc.perform(post("/bicicleta/integrarNaRede")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(input)))
-                .andExpect(status().isNotFound()); // Agora sim, espera o 404 que o Service lançou
+                .andExpect(status().isNotFound());
     }
 
     @Test
-    public void deveRetirarBicicletaDaRede() throws Exception {
+    void deveRetirarBicicletaDaRede() throws Exception {
         RetirarBicicletaDTO input = new RetirarBicicletaDTO();
         input.setIdTranca(1L);
         input.setIdBicicleta(1L);
@@ -155,7 +151,7 @@ public class BicicletaControllerTest {
     }
 
     @Test
-    public void deveAlterarStatusManualmente() throws Exception {
+    void deveAlterarStatusManualmente() throws Exception {
         BicicletaOutputDTO output = getBicicletaOutputDTO();
         output.setStatus("APOSENTADA");
 

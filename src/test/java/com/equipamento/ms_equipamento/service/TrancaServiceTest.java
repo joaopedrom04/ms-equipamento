@@ -17,7 +17,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,10 +39,8 @@ public class TrancaServiceTest {
     @InjectMocks
     private TrancaService trancaService;
 
-    // --- TESTES DE CRUD ---
-
     @Test
-    public void deveIncluirTrancaComSucesso() {
+    void deveIncluirTrancaComSucesso() {
         TrancaInputDTO input = new TrancaInputDTO();
         input.setModelo("X");
         input.setAnoDeFabricacao(2023);
@@ -57,19 +54,19 @@ public class TrancaServiceTest {
     }
 
     @Test
-    public void deveListarTrancas() {
+    void deveListarTrancas() {
         when(trancaRepository.findAll()).thenReturn(List.of(new Tranca()));
         assertFalse(trancaService.listarTrancas().isEmpty());
     }
 
     @Test
-    public void deveBuscarTrancaPorId() {
+    void deveBuscarTrancaPorId() {
         when(trancaRepository.findById(1L)).thenReturn(Optional.of(new Tranca()));
         assertNotNull(trancaService.buscarTrancaPorId(1L));
     }
 
     @Test
-    public void deveAlterarTranca() {
+    void deveAlterarTranca() {
         TrancaInputDTO input = new TrancaInputDTO();
         input.setModelo("Y");
         input.setAnoDeFabricacao(2024);
@@ -79,26 +76,24 @@ public class TrancaServiceTest {
     }
 
     @Test
-    public void deveExcluirTranca() {
-        Tranca tranca = new Tranca(); // Sem bicicleta
+    void deveExcluirTranca() {
+        Tranca tranca = new Tranca();
         when(trancaRepository.findById(1L)).thenReturn(Optional.of(tranca));
         trancaService.excluirTranca(1L);
         verify(trancaRepository).deleteById(1L);
     }
 
     @Test
-    public void naoDeveExcluirTrancaComBicicleta() {
+    void naoDeveExcluirTrancaComBicicleta() {
         Tranca tranca = new Tranca();
-        tranca.setBicicleta(new Bicicleta()); // Tem bicicleta
+        tranca.setBicicleta(new Bicicleta());
         when(trancaRepository.findById(1L)).thenReturn(Optional.of(tranca));
 
         assertThrows(TrancaException.class, () -> trancaService.excluirTranca(1L));
     }
 
-    // --- TESTES DE INTEGRAÇÃO (UC11) ---
-
     @Test
-    public void deveIntegrarTrancaComSucesso() {
+    void deveIntegrarTrancaComSucesso() {
         IntegrarTrancaDTO input = new IntegrarTrancaDTO();
         input.setIdTranca(1L);
         input.setIdTotem(1L);
@@ -117,11 +112,11 @@ public class TrancaServiceTest {
     }
 
     @Test
-    public void naoDeveIntegrarTrancaComStatusInvalido() {
+    void naoDeveIntegrarTrancaComStatusInvalido() {
         IntegrarTrancaDTO input = new IntegrarTrancaDTO();
         input.setIdTranca(1L);
         Tranca tranca = new Tranca();
-        tranca.setStatus("LIVRE"); // Status já é LIVRE, não pode integrar
+        tranca.setStatus("LIVRE");
 
         when(trancaRepository.findById(1L)).thenReturn(Optional.of(tranca));
 
@@ -129,7 +124,7 @@ public class TrancaServiceTest {
     }
 
     @Test
-    public void naoDeveIntegrarEmTotemInexistente() {
+    void naoDeveIntegrarEmTotemInexistente() {
         IntegrarTrancaDTO input = new IntegrarTrancaDTO();
         input.setIdTranca(1L);
         input.setIdTotem(99L);
@@ -143,10 +138,8 @@ public class TrancaServiceTest {
         assertThrows(TrancaException.class, () -> trancaService.integrarTrancaNaRede(input));
     }
 
-    // --- TESTES DE RETIRADA (UC12) ---
-
     @Test
-    public void deveRetirarTrancaComSucesso() {
+    void deveRetirarTrancaComSucesso() {
         RetirarTrancaDTO input = new RetirarTrancaDTO();
         input.setIdTranca(1L);
         input.setIdTotem(1L);
@@ -155,8 +148,8 @@ public class TrancaServiceTest {
         Totem totem = new Totem();
         totem.setId(1L);
         Tranca tranca = new Tranca();
-        tranca.setTotem(totem); // Está no totem correto
-        tranca.setBicicleta(null); // Está vazia
+        tranca.setTotem(totem);
+        tranca.setBicicleta(null);
 
         when(trancaRepository.findById(1L)).thenReturn(Optional.of(tranca));
         when(totemRepository.findById(1L)).thenReturn(Optional.of(totem));
@@ -168,7 +161,7 @@ public class TrancaServiceTest {
     }
 
     @Test
-    public void naoDeveRetirarTrancaDeOutroTotem() {
+    void naoDeveRetirarTrancaDeOutroTotem() {
         RetirarTrancaDTO input = new RetirarTrancaDTO();
         input.setIdTranca(1L);
         input.setIdTotem(1L);
@@ -180,7 +173,7 @@ public class TrancaServiceTest {
         totemDiferente.setId(2L);
 
         Tranca tranca = new Tranca();
-        tranca.setTotem(totemDiferente); // Está no totem errado
+        tranca.setTotem(totemDiferente);
 
         when(trancaRepository.findById(1L)).thenReturn(Optional.of(tranca));
         when(totemRepository.findById(1L)).thenReturn(Optional.of(totemSolicitado));
@@ -189,7 +182,7 @@ public class TrancaServiceTest {
     }
 
     @Test
-    public void naoDeveRetirarTrancaComBicicleta() {
+    void naoDeveRetirarTrancaComBicicleta() {
         RetirarTrancaDTO input = new RetirarTrancaDTO();
         input.setIdTranca(1L);
         input.setIdTotem(1L);
@@ -198,7 +191,7 @@ public class TrancaServiceTest {
         totem.setId(1L);
         Tranca tranca = new Tranca();
         tranca.setTotem(totem);
-        tranca.setBicicleta(new Bicicleta()); // Tem bicicleta!
+        tranca.setBicicleta(new Bicicleta());
 
         when(trancaRepository.findById(1L)).thenReturn(Optional.of(tranca));
         when(totemRepository.findById(1L)).thenReturn(Optional.of(totem));
@@ -206,10 +199,8 @@ public class TrancaServiceTest {
         assertThrows(TrancaException.class, () -> trancaService.retirarTrancaDaRede(input));
     }
 
-    // --- TESTES DE TRANCAR/DESTRANCAR ---
-
     @Test
-    public void deveTrancarComBicicleta() {
+    void deveTrancarComBicicleta() {
         Tranca tranca = new Tranca();
         Bicicleta bike = new Bicicleta();
 
@@ -224,7 +215,7 @@ public class TrancaServiceTest {
     }
 
     @Test
-    public void deveDestrancarComBicicletaCorreta() {
+    void deveDestrancarComBicicletaCorreta() {
         Tranca tranca = new Tranca();
         Bicicleta bike = new Bicicleta();
         bike.setId(1L);
@@ -240,7 +231,7 @@ public class TrancaServiceTest {
     }
 
     @Test
-    public void deveAlterarStatusManual() {
+    void deveAlterarStatusManual() {
         Tranca tranca = new Tranca();
         when(trancaRepository.findById(1L)).thenReturn(Optional.of(tranca));
         when(trancaRepository.save(any())).thenReturn(tranca);
@@ -250,14 +241,14 @@ public class TrancaServiceTest {
     }
 
     @Test
-    public void deveRetornarErroSeBicicletaNaoExisteNaTranca() {
-        Tranca tranca = new Tranca(); // Sem bike
+    void deveRetornarErroSeBicicletaNaoExisteNaTranca() {
+        Tranca tranca = new Tranca();
         when(trancaRepository.findById(1L)).thenReturn(Optional.of(tranca));
         assertThrows(TrancaException.class, () -> trancaService.getBicicletaNaTranca(1L));
     }
 
     @Test
-    public void deveRetornarBicicletaNaTranca() {
+    void deveRetornarBicicletaNaTranca() {
         Tranca tranca = new Tranca();
         tranca.setBicicleta(new Bicicleta());
         when(trancaRepository.findById(1L)).thenReturn(Optional.of(tranca));
