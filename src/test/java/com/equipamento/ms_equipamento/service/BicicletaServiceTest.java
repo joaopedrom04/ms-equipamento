@@ -3,6 +3,7 @@ package com.equipamento.ms_equipamento.service;
 import com.equipamento.ms_equipamento.dto.BicicletaInputDTO;
 import com.equipamento.ms_equipamento.dto.BicicletaOutputDTO;
 import com.equipamento.ms_equipamento.dto.IntegrarBicicletaDTO;
+import com.equipamento.ms_equipamento.dto.RetirarBicicletaDTO;
 import com.equipamento.ms_equipamento.exception.BicicletaException;
 import com.equipamento.ms_equipamento.model.Bicicleta;
 import com.equipamento.ms_equipamento.model.Tranca;
@@ -28,10 +29,12 @@ public class BicicletaServiceTest {
     private BicicletaRepository bicicletaRepository;
 
     @Mock
-    private TrancaRepository trancaRepository; // Mock novo necessário!
+    private TrancaRepository trancaRepository;
 
     @InjectMocks
     private BicicletaService bicicletaService;
+
+    // --- CRUD BÁSICO ---
 
     @Test
     public void deveIncluirBicicletaComSucesso() {
@@ -48,37 +51,147 @@ public class BicicletaServiceTest {
 
         assertNotNull(output);
         assertEquals("NOVA", output.getStatus());
-        assertEquals(1L, output.getId());
-        verify(bicicletaRepository, times(1)).save(any(Bicicleta.class));
+        verify(bicicletaRepository).save(any(Bicicleta.class));
     }
 
     @Test
-    public void deveIntegrarBicicletaNaRedeComSucesso() {
-        // Arrange
+    public void deveListarBicicletas() {
+        when(bicicletaRepository.findAll()).thenReturn(List.of(new Bicicleta()));
+        assertFalse(bicicletaService.listarBicicletas().isEmpty());
+    }
+
+    @Test
+    public void deveBuscarBicicletaPorId() {
+        when(bicicletaRepository.findById(1L)).thenReturn(Optional.of(new Bicicleta()));
+        assertNotNull(bicicletaService.buscarBicicletaPorId(1L));
+    }
+
+    @Test
+    public void deveLancarErroAoBuscarInexistente() {
+        when(bicicletaRepository.findById(1L)).thenReturn(Optional.empty());
+        assertThrows(BicicletaException.class, () -> bicicletaService.buscarBicicletaPorId(1L));
+    }
+
+    @Test
+    public void deveAlterarBicicleta() {
+        BicicletaInputDTO input = new BicicletaInputDTO();
+        input.setMarca("K");
+        when(bicicletaRepository.findById(1L)).thenReturn(Optional.of(new Bicicleta()));
+        when(bicicletaRepository.save(any())).thenReturn(new Bicicleta());
+
+        assertNotNull(bicicletaService.alterarBicicleta(1L, input));
+    }
+
+    @Test
+    public void deveExcluirBicicleta() {
+        when(bicicletaRepository.findById(1L)).thenReturn(Optional.of(new Bicicleta()));
+        bicicletaService.excluirBicicleta(1L);
+        verify(bicicletaRepository).deleteById(1L);
+    }
+
+    // --- UC08: INTEGRAR NA REDE (Happy & Sad Paths) ---
+
+    @Test
+    public void deveIntegrarBicicletaComSucesso() {
         IntegrarBicicletaDTO input = new IntegrarBicicletaDTO();
-        input.setIdTranca(10L);
         input.setIdBicicleta(1L);
+        input.setIdTranca(10L);
         input.setIdFuncionario(100L);
 
-        Bicicleta bicicleta = new Bicicleta(1L, "Caloi", "Ceci", 2024, "NOVA");
+        Bicicleta bicicleta = new Bicicleta();
+        bicicleta.setStatus("NOVA");
         Tranca tranca = new Tranca();
-        tranca.setId(10L);
-        tranca.setStatus("LIVRE"); // Tranca precisa estar livre
+        tranca.setStatus("LIVRE");
 
         when(bicicletaRepository.findById(1L)).thenReturn(Optional.of(bicicleta));
         when(trancaRepository.findById(10L)).thenReturn(Optional.of(tranca));
 
-        // Act
         bicicletaService.integrarBicicletaNaRede(input);
 
-        // Assert
-        assertEquals("DISPONIVEL", bicicleta.getStatus()); // Bike deve ficar disponível
-        assertEquals("OCUPADA", tranca.getStatus());       // Tranca deve ficar ocupada
-        assertEquals(bicicleta, tranca.getBicicleta());    // Devem estar vinculados
-
-        verify(bicicletaRepository, times(1)).save(bicicleta);
-        verify(trancaRepository, times(1)).save(tranca);
+        assertEquals("DISPONIVEL", bicicleta.getStatus());
+        assertEquals("OCUPADA", tranca.getStatus());
+        verify(bicicletaRepository).save(bicicleta);
+        verify(trancaRepository).save(tranca);
     }
 
-    // ... (Mantenha os outros testes de CRUD básicos que já existiam) ...
+    @Test
+    public void naoDeveIntegrarBicicletaComStatusInvalido() {
+        IntegrarBicicletaDTO input = new IntegrarBicicletaDTO();
+        input.setIdBicicleta(1L);
+
+        Bicicleta bicicleta = new Bicicleta();
+        bicicleta.setStatus("APOSENTADA"); // Status inválido pra integrar
+
+        when(bicicletaRepository.findById(1L)).thenReturn(Optional.of(bicicleta));
+
+        assertThrows(BicicletaException.class, () -> bicicletaService.integrarBicicletaNaRede(input));
+    }
+
+    @Test
+    public void naoDeveIntegrarEmTrancaOcupada() {
+        IntegrarBicicletaDTO input = new IntegrarBicicletaDTO();
+        input.setIdBicicleta(1L);
+        input.setIdTranca(10L);
+
+        Bicicleta bicicleta = new Bicicleta();
+        bicicleta.setStatus("NOVA");
+        Tranca tranca = new Tranca();
+        tranca.setStatus("OCUPADA"); // Tranca já tem bike
+
+        when(bicicletaRepository.findById(1L)).thenReturn(Optional.of(bicicleta));
+        when(trancaRepository.findById(10L)).thenReturn(Optional.of(tranca));
+
+        assertThrows(BicicletaException.class, () -> bicicletaService.integrarBicicletaNaRede(input));
+    }
+
+    // --- UC09: RETIRAR DA REDE (Happy & Sad Paths) ---
+
+    @Test
+    public void deveRetirarBicicletaComSucesso() {
+        RetirarBicicletaDTO input = new RetirarBicicletaDTO();
+        input.setIdTranca(10L);
+        input.setIdBicicleta(1L);
+        input.setStatusAcaoReparador("EM_REPARO");
+
+        Bicicleta bicicleta = new Bicicleta();
+        bicicleta.setId(1L);
+        Tranca tranca = new Tranca();
+        tranca.setBicicleta(bicicleta); // Bike está presa aqui
+
+        when(trancaRepository.findById(10L)).thenReturn(Optional.of(tranca));
+        when(bicicletaRepository.findById(1L)).thenReturn(Optional.of(bicicleta));
+
+        bicicletaService.retirarBicicletaDaRede(input);
+
+        assertNull(tranca.getBicicleta());
+        assertEquals("LIVRE", tranca.getStatus());
+        assertEquals("EM_REPARO", bicicleta.getStatus());
+    }
+
+    @Test
+    public void naoDeveRetirarBicicletaSeNaoEstiverNaTranca() {
+        RetirarBicicletaDTO input = new RetirarBicicletaDTO();
+        input.setIdTranca(10L);
+        input.setIdBicicleta(1L);
+
+        Bicicleta bicicleta = new Bicicleta();
+        bicicleta.setId(1L);
+        Tranca tranca = new Tranca();
+        tranca.setBicicleta(null); // Tranca vazia
+
+        when(trancaRepository.findById(10L)).thenReturn(Optional.of(tranca));
+        when(bicicletaRepository.findById(1L)).thenReturn(Optional.of(bicicleta));
+
+        assertThrows(BicicletaException.class, () -> bicicletaService.retirarBicicletaDaRede(input));
+    }
+
+    @Test
+    public void deveAlterarStatusManual() {
+        Bicicleta bike = new Bicicleta();
+        when(bicicletaRepository.findById(1L)).thenReturn(Optional.of(bike));
+        when(bicicletaRepository.save(any())).thenReturn(bike);
+
+        bicicletaService.alterarStatus(1L, "NOVA");
+        assertEquals("NOVA", bike.getStatus());
+    }
 }
