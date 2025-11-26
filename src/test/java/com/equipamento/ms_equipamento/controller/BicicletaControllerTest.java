@@ -18,8 +18,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -35,7 +34,6 @@ public class BicicletaControllerTest {
     @MockBean
     private BicicletaService bicicletaService;
 
-    // --- DADOS DE TESTE ---
     private BicicletaInputDTO getBicicletaInputDTO() {
         BicicletaInputDTO input = new BicicletaInputDTO();
         input.setMarca("Caloi");
@@ -45,8 +43,7 @@ public class BicicletaControllerTest {
     }
 
     private BicicletaOutputDTO getBicicletaOutputDTO() {
-        BicicletaOutputDTO output = new BicicletaOutputDTO(new com.equipamento.ms_equipamento.model.Bicicleta(1L, "Caloi", "Ceci", 1990, "NOVA"));
-        return output;
+        return new BicicletaOutputDTO(new com.equipamento.ms_equipamento.model.Bicicleta(1L, "Caloi", "Ceci", 1990, "NOVA"));
     }
 
     @Test
@@ -84,6 +81,16 @@ public class BicicletaControllerTest {
         mockMvc.perform(get("/bicicleta/{id}", idBuscado))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(idBuscado));
+    }
+
+    @Test
+    public void deveRetornar404AoBuscarBicicletaIdInexistente() throws Exception {
+        long idInexistente = 99L;
+        when(bicicletaService.buscarBicicletaPorId(idInexistente))
+                .thenThrow(new BicicletaException("Bicicleta não encontrada"));
+
+        mockMvc.perform(get("/bicicleta/{id}", idInexistente))
+                .andExpect(status().isNotFound());
     }
 
     @Test
@@ -128,6 +135,17 @@ public class BicicletaControllerTest {
     }
 
     @Test
+    public void deveRetornarErroAoIntegrarSeFalhar() throws Exception {
+        // Simula Service lançando erro (ex: tranca ocupada)
+        doThrow(new BicicletaException("Erro")).when(bicicletaService).integrarBicicletaNaRede(any());
+
+        mockMvc.perform(post("/bicicleta/integrarNaRede")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new IntegrarBicicletaDTO())))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     public void deveRetirarBicicletaDaRede() throws Exception {
         RetirarBicicletaDTO input = new RetirarBicicletaDTO();
         input.setIdTranca(1L);
@@ -141,5 +159,16 @@ public class BicicletaControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(input)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    public void deveAlterarStatusManualmente() throws Exception {
+        BicicletaOutputDTO output = getBicicletaOutputDTO();
+        output.setStatus("APOSENTADA");
+        when(bicicletaService.alterarStatus(1L, "APOSENTADA")).thenReturn(output);
+
+        mockMvc.perform(post("/bicicleta/1/status/APOSENTADA"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APOSENTADA"));
     }
 }

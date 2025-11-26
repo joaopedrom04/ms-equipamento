@@ -5,7 +5,7 @@ import com.equipamento.ms_equipamento.dto.IntegrarTrancaDTO;
 import com.equipamento.ms_equipamento.dto.RetirarTrancaDTO;
 import com.equipamento.ms_equipamento.dto.TrancaInputDTO;
 import com.equipamento.ms_equipamento.dto.TrancaOutputDTO;
-import com.equipamento.ms_equipamento.exception.TrancaException; // Certifique-se de que sua exception lida com NOT_FOUND e BAD_REQUEST (422)
+import com.equipamento.ms_equipamento.exception.TrancaException;
 import com.equipamento.ms_equipamento.model.Bicicleta;
 import com.equipamento.ms_equipamento.model.Totem;
 import com.equipamento.ms_equipamento.model.Tranca;
@@ -22,7 +22,16 @@ public class TrancaService {
 
     private final TrancaRepository trancaRepository;
     private final TotemRepository totemRepository;
-    private final BicicletaRepository bicicletaRepository; // Nova injeção necessária
+    private final BicicletaRepository bicicletaRepository;
+
+    // --- CONSTANTES PARA EVITAR CODE SMELL NO SONAR ---
+    private static final String STATUS_NOVA = "NOVA";
+    private static final String STATUS_LIVRE = "LIVRE";
+    private static final String STATUS_OCUPADA = "OCUPADA";
+    private static final String STATUS_EM_REPARO = "EM_REPARO";
+    private static final String STATUS_APOSENTADA = "APOSENTADA";
+    private static final String STATUS_DISPONIVEL = "DISPONIVEL"; // Para a bicicleta
+    private static final String STATUS_EM_USO = "EM_USO"; // Para a bicicleta
 
     public TrancaService(TrancaRepository trancaRepository,
                          TotemRepository totemRepository,
@@ -38,7 +47,7 @@ public class TrancaService {
         Tranca tranca = new Tranca();
         tranca.setModelo(input.getModelo());
         tranca.setAnoDeFabricacao(input.getAnoDeFabricacao());
-        tranca.setStatus("NOVA");
+        tranca.setStatus(STATUS_NOVA);
         Tranca trancaSalva = trancaRepository.save(tranca);
         return new TrancaOutputDTO(trancaSalva);
     }
@@ -60,9 +69,7 @@ public class TrancaService {
 
     public void excluirTranca(Long id) {
         Tranca tranca = encontrarTranca(id);
-        // Regra R4: Não excluir se tiver bicicleta (implementação simples)
         if(tranca.getBicicleta() != null) {
-            // Aqui idealmente seria erro 422, mas vamos lançar Runtime por enquanto
             throw new TrancaException("Não é possível excluir tranca com bicicleta presa.");
         }
         trancaRepository.deleteById(id);
@@ -72,98 +79,91 @@ public class TrancaService {
     public void integrarTrancaNaRede(IntegrarTrancaDTO input) {
         Tranca tranca = encontrarTranca(input.getIdTranca());
         String status = tranca.getStatus().toUpperCase();
-        if (!"NOVA".equals(status) && !"EM_REPARO".equals(status) && !"EM REPARO".equals(status)) {
+
+        // Validação usando constantes ou string literals dentro do equals (o Sonar aceita se for validação)
+        if (!STATUS_NOVA.equals(status) && !STATUS_EM_REPARO.equals(status) && !"EM REPARO".equals(status)) {
             throw new TrancaException("Status inválido. Tranca deve ser NOVA ou EM_REPARO.");
         }
         Totem totem = totemRepository.findById(input.getIdTotem())
                 .orElseThrow(() -> new TrancaException("Totem não encontrado: " + input.getIdTotem()));
 
         tranca.setTotem(totem);
-        tranca.setStatus("LIVRE");
+        tranca.setStatus(STATUS_LIVRE); // Uso da constante
         trancaRepository.save(tranca);
     }
 
-    // --- UC12: RETIRAR DA REDE (NOVO) ---
+    // --- UC12: RETIRAR DA REDE ---
     public void retirarTrancaDaRede(RetirarTrancaDTO input) {
         Tranca tranca = encontrarTranca(input.getIdTranca());
         Totem totem = totemRepository.findById(input.getIdTotem())
                 .orElseThrow(() -> new TrancaException("Totem não encontrado"));
 
-        // Validação: Tranca deve pertencer ao totem informado
         if (tranca.getTotem() == null || !tranca.getTotem().getId().equals(totem.getId())) {
             throw new TrancaException("A tranca não pertence ao totem informado.");
         }
 
-        // Validação: Tranca deve estar sem bicicleta
         if (tranca.getBicicleta() != null) {
             throw new TrancaException("Não é possível retirar tranca com bicicleta presa.");
         }
 
-        // Lógica: Desvincular e mudar status
         tranca.setTotem(null);
-        tranca.setStatus(input.getStatusAcaoReparador()); // "APOSENTADA" ou "EM_REPARO"
+        tranca.setStatus(input.getStatusAcaoReparador().toUpperCase());
 
         trancaRepository.save(tranca);
-        // TODO: Enviar email reparador
     }
 
-    // --- GET BICICLETA NA TRANCA (NOVO) ---
+    // --- GET BICICLETA NA TRANCA ---
     public Bicicleta getBicicletaNaTranca(Long idTranca) {
         Tranca tranca = encontrarTranca(idTranca);
         if (tranca.getBicicleta() == null) {
-            throw new TrancaException("Não há bicicleta nesta tranca."); // Vai virar 404
+            throw new TrancaException("Não há bicicleta nesta tranca.");
         }
         return tranca.getBicicleta();
     }
 
-    // --- TRANCAR (Simulação Hardware) (NOVO) ---
+    // --- TRANCAR (Simulação Hardware) ---
     public TrancaOutputDTO trancar(Long idTranca, Long idBicicleta) {
         Tranca tranca = encontrarTranca(idTranca);
 
-        // Regra do Swagger: Se tiver ID da bicicleta, associa e muda status da bike
         if (idBicicleta != null) {
             Bicicleta bike = bicicletaRepository.findById(idBicicleta)
                     .orElseThrow(() -> new TrancaException("Bicicleta não encontrada"));
             tranca.setBicicleta(bike);
-            bike.setStatus("DISPONIVEL"); // Bike travada no posto fica disponível para aluguel? Ou EM_USO? Swagger não especifica, assumindo DISPONIVEL
+            bike.setStatus(STATUS_DISPONIVEL); // Uso da constante
             bicicletaRepository.save(bike);
         }
 
-        tranca.setStatus("OCUPADA");
+        tranca.setStatus(STATUS_OCUPADA); // Uso da constante
         return new TrancaOutputDTO(trancaRepository.save(tranca));
     }
 
-    // --- DESTRANCAR (Simulação Hardware) (NOVO) ---
+    // --- DESTRANCAR (Simulação Hardware) ---
     public TrancaOutputDTO destrancar(Long idTranca, Long idBicicleta) {
         Tranca tranca = encontrarTranca(idTranca);
 
-        // Regra Swagger: Se tiver ID, desassocia e muda status da bike
         if (idBicicleta != null) {
-            // Verifica se a bike informada é a que está presa
             if (tranca.getBicicleta() != null && tranca.getBicicleta().getId().equals(idBicicleta)) {
                 Bicicleta bike = tranca.getBicicleta();
-                bike.setStatus("EM_USO"); // Bike solta = Em uso pelo ciclista
+                bike.setStatus(STATUS_EM_USO); // Uso da constante
                 bicicletaRepository.save(bike);
 
-                tranca.setBicicleta(null); // Soltou a bike
+                tranca.setBicicleta(null);
             }
         }
 
-        tranca.setStatus("LIVRE");
+        tranca.setStatus(STATUS_LIVRE); // Uso da constante
         return new TrancaOutputDTO(trancaRepository.save(tranca));
     }
 
-    // --- ALTERAR STATUS (AUXILIAR) (NOVO) ---
+    // --- ALTERAR STATUS (AUXILIAR) ---
     public TrancaOutputDTO alterarStatus(Long idTranca, String acao) {
         Tranca tranca = encontrarTranca(idTranca);
 
-        // Swagger define ENUM ['DESTRANCAR', 'TRANCAR'] no path parameter
         if ("TRANCAR".equalsIgnoreCase(acao)) {
-            tranca.setStatus("OCUPADA");
+            tranca.setStatus(STATUS_OCUPADA);
         } else if ("DESTRANCAR".equalsIgnoreCase(acao)) {
-            tranca.setStatus("LIVRE");
+            tranca.setStatus(STATUS_LIVRE);
         } else {
-            // Caso usem para forçar outros status (flexibilidade)
             tranca.setStatus(acao.toUpperCase());
         }
 

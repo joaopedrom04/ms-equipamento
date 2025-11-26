@@ -1,5 +1,6 @@
 package com.equipamento.ms_equipamento.controller;
 
+import com.equipamento.ms_equipamento.dto.BicicletaOutputDTO;
 import com.equipamento.ms_equipamento.dto.TotemInputDTO;
 import com.equipamento.ms_equipamento.dto.TotemOutputDTO;
 import com.equipamento.ms_equipamento.dto.TrancaOutputDTO;
@@ -20,8 +21,7 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -45,7 +45,7 @@ public class TotemControllerTest {
     }
 
     private TotemOutputDTO getTotemOutputDTO() {
-        // CORREÇÃO AQUI: Passando new ArrayList<>() no final para satisfazer o novo Model
+        // Passando new ArrayList<>() no final para satisfazer o novo Model
         return new TotemOutputDTO(new Totem(1L, "Rua A", "Totem Teste", new ArrayList<>()));
     }
 
@@ -75,13 +75,22 @@ public class TotemControllerTest {
 
     @Test
     public void deveListarTrancasDoTotem() throws Exception {
-        // CORREÇÃO AQUI: Construtor da Tranca com nulls no final
         TrancaOutputDTO trancaDTO = new TrancaOutputDTO(new Tranca(1L, "T1", 2023, "LIVRE", null, null));
         when(totemService.listarTrancasDoTotem(1L)).thenReturn(List.of(trancaDTO));
 
         mockMvc.perform(get("/totem/1/trancas"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1L));
+    }
+
+    @Test
+    public void deveListarBicicletasDoTotem() throws Exception {
+        // Adicionado teste para listar bicicletas (lista vazia ou cheia)
+        when(totemService.listarBicicletasDoTotem(1L)).thenReturn(List.of());
+
+        mockMvc.perform(get("/totem/1/bicicletas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isEmpty());
     }
 
     @Test
@@ -112,7 +121,8 @@ public class TotemControllerTest {
         mockMvc.perform(put("/totem/{id}", 1L)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(input)))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1L));
     }
 
     @Test
@@ -121,5 +131,14 @@ public class TotemControllerTest {
 
         mockMvc.perform(delete("/totem/{id}", 1L))
                 .andExpect(status().isNoContent());
+    }
+
+    @Test
+    public void deveRetornarErroAoExcluirTotemComTrancas() throws Exception {
+        // Novo teste para cobrir a exceção no delete
+        doThrow(new TotemException("Totem ocupado")).when(totemService).excluirTotem(1L);
+
+        mockMvc.perform(delete("/totem/{id}", 1L))
+                .andExpect(status().isNotFound());
     }
 }
