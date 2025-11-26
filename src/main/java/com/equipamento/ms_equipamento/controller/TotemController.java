@@ -1,7 +1,9 @@
 package com.equipamento.ms_equipamento.controller;
 
+import com.equipamento.ms_equipamento.dto.BicicletaOutputDTO;
 import com.equipamento.ms_equipamento.dto.TotemInputDTO;
 import com.equipamento.ms_equipamento.dto.TotemOutputDTO;
+import com.equipamento.ms_equipamento.dto.TrancaOutputDTO;
 import com.equipamento.ms_equipamento.service.TotemService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -74,5 +76,27 @@ public class TotemController {
     public ResponseEntity<Void> excluirTotem(@PathVariable Long id) {
         totemService.excluirTotem(id);
         return ResponseEntity.noContent().build(); // Retorna 204 No Content
+    }
+
+    // --- NOVOS ENDPOINTS (LISTAGEM DE ITENS DO TOTEM) ---
+
+    /**
+     * Endpoint auxiliar UC14: Listar trancas de um totem.
+     * Mapeado para GET /totem/{id}/trancas
+     */
+    @GetMapping("/{id}/trancas")
+    public ResponseEntity<List<TrancaOutputDTO>> listarTrancasDoTotem(@PathVariable Long id) {
+        List<TrancaOutputDTO> lista = totemService.listarTrancasDoTotem(id);
+        return ResponseEntity.ok(lista);
+    }
+
+    /**
+     * Endpoint auxiliar UC14: Listar bicicletas de um totem.
+     * Mapeado para GET /totem/{id}/bicicletas
+     */
+    @GetMapping("/{id}/bicicletas")
+    public ResponseEntity<List<BicicletaOutputDTO>> listarBicicletasDoTotem(@PathVariable Long id) {
+        List<BicicletaOutputDTO> lista = totemService.listarBicicletasDoTotem(id);
+        return ResponseEntity.ok(lista);
     }
 }

@@ -1,7 +1,7 @@
 package com.equipamento.ms_equipamento.controller;
 
-import com.equipamento.ms_equipamento.dto.TrancaInputDTO;
-import com.equipamento.ms_equipamento.dto.TrancaOutputDTO;
+import com.equipamento.ms_equipamento.dto.*;
+import com.equipamento.ms_equipamento.model.Bicicleta;
 import com.equipamento.ms_equipamento.service.TrancaService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -10,69 +10,79 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/**
- * Controller (O "Recepcionista" da API)
- * Expõe os endpoints do CRUD /tranca (UC13).
- */
 @RestController
 @RequestMapping("/tranca")
 public class TrancaController {
 
     private final TrancaService trancaService;
 
-    // Injeção de Dependência do "Cérebro" (Service)
     public TrancaController(TrancaService trancaService) {
         this.trancaService = trancaService;
     }
 
-    /**
-     * Endpoint para UC13: Incluir tranca.
-     * Mapeado para POST /tranca
-     */
+    // --- CRUD ---
     @PostMapping
     public ResponseEntity<TrancaOutputDTO> incluirTranca(@Valid @RequestBody TrancaInputDTO input) {
-        // @Valid dispara as validações (@NotBlank) do DTO (Regra R2)
         TrancaOutputDTO output = trancaService.incluirTranca(input);
         return ResponseEntity.status(HttpStatus.CREATED).body(output);
     }
 
-    /**
-     * Endpoint para UC13: Listar trancas.
-     * Mapeado para GET /tranca
-     */
     @GetMapping
     public ResponseEntity<List<TrancaOutputDTO>> listarTrancas() {
-        List<TrancaOutputDTO> lista = trancaService.listarTrancas();
-        return ResponseEntity.ok(lista);
+        return ResponseEntity.ok(trancaService.listarTrancas());
     }
 
-    /**
-     * Endpoint para UC13: Obter uma tranca.
-     * Mapeado para GET /tranca/{id}
-     */
     @GetMapping("/{id}")
     public ResponseEntity<TrancaOutputDTO> buscarTrancaPorId(@PathVariable Long id) {
-        TrancaOutputDTO output = trancaService.buscarTrancaPorId(id);
-        return ResponseEntity.ok(output);
+        return ResponseEntity.ok(trancaService.buscarTrancaPorId(id));
     }
 
-    /**
-     * Endpoint para UC13: Editar tranca.
-     * Mapeado para PUT /tranca/{id}
-     */
     @PutMapping("/{id}")
     public ResponseEntity<TrancaOutputDTO> alterarTranca(@PathVariable Long id, @Valid @RequestBody TrancaInputDTO input) {
-        TrancaOutputDTO output = trancaService.alterarTranca(id, input);
-        return ResponseEntity.ok(output);
+        return ResponseEntity.ok(trancaService.alterarTranca(id, input));
     }
 
-    /**
-     * Endpoint para UC13: Remover tranca.
-     * Mapeado para DELETE /tranca/{id}
-     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluirTranca(@PathVariable Long id) {
         trancaService.excluirTranca(id);
-        return ResponseEntity.noContent().build(); // Retorna 204 No Content
+        return ResponseEntity.noContent().build();
+    }
+
+    // --- AÇÕES OPERACIONAIS (NOVOS) ---
+
+    @PostMapping("/integrarNaRede")
+    public ResponseEntity<Void> integrarTrancaNaRede(@Valid @RequestBody IntegrarTrancaDTO input) {
+        trancaService.integrarTrancaNaRede(input);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/retirarDaRede")
+    public ResponseEntity<Void> retirarTrancaDaRede(@Valid @RequestBody RetirarTrancaDTO input) {
+        trancaService.retirarTrancaDaRede(input);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/{id}/bicicleta")
+    public ResponseEntity<Bicicleta> buscarBicicletaNaTranca(@PathVariable Long id) {
+        Bicicleta bicicleta = trancaService.getBicicletaNaTranca(id);
+        return ResponseEntity.ok(bicicleta);
+    }
+
+    @PostMapping("/{id}/trancar")
+    public ResponseEntity<TrancaOutputDTO> trancar(@PathVariable Long id, @RequestBody(required = false) AcaoTrancaDTO input) {
+        // O input pode ser nulo ou ter bicicleta nula, o service trata
+        Long idBicicleta = (input != null) ? input.getBicicleta() : null;
+        return ResponseEntity.ok(trancaService.trancar(id, idBicicleta));
+    }
+
+    @PostMapping("/{id}/destrancar")
+    public ResponseEntity<TrancaOutputDTO> destrancar(@PathVariable Long id, @RequestBody(required = false) AcaoTrancaDTO input) {
+        Long idBicicleta = (input != null) ? input.getBicicleta() : null;
+        return ResponseEntity.ok(trancaService.destrancar(id, idBicicleta));
+    }
+
+    @PostMapping("/{id}/status/{acao}")
+    public ResponseEntity<TrancaOutputDTO> alterarStatus(@PathVariable Long id, @PathVariable String acao) {
+        return ResponseEntity.ok(trancaService.alterarStatus(id, acao));
     }
 }

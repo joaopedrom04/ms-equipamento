@@ -2,6 +2,8 @@ package com.equipamento.ms_equipamento.controller;
 
 import com.equipamento.ms_equipamento.dto.BicicletaInputDTO;
 import com.equipamento.ms_equipamento.dto.BicicletaOutputDTO;
+import com.equipamento.ms_equipamento.dto.IntegrarBicicletaDTO;
+import com.equipamento.ms_equipamento.dto.RetirarBicicletaDTO;
 import com.equipamento.ms_equipamento.service.BicicletaService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -12,7 +14,7 @@ import java.util.List;
 
 /**
  * Controller (O "Recepcionista" da API)
- * Expõe o endpoint POST /bicicleta.
+ * Expõe o endpoint POST /bicicleta e operações de rede.
  */
 @RestController
 @RequestMapping("/bicicleta")
@@ -31,13 +33,8 @@ public class BicicletaController {
      */
     @PostMapping
     public ResponseEntity<BicicletaOutputDTO> incluirBicicleta(@Valid @RequestBody BicicletaInputDTO input) {
-        // A anotação @Valid aqui dispara as validações que colocamos no DTO (Regra R2)
-        // Se a validação falhar, o Spring nem chama este método (retorna 400 Bad Request)
-
-        // 1. Passa o trabalho para o "Cérebro" (Service)
+        // @Valid dispara as validações
         BicicletaOutputDTO output = bicicletaService.incluirBicicleta(input);
-
-        // 2. Retorna o DTO de resposta com o Status 201 (Created)
         return ResponseEntity.status(HttpStatus.CREATED).body(output);
     }
 
@@ -80,7 +77,35 @@ public class BicicletaController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluirBicicleta(@PathVariable Long id) {
         bicicletaService.excluirBicicleta(id);
-        // Retorna 204 No Content (padrão para DELETE com sucesso)
         return ResponseEntity.noContent().build();
+    }
+
+    // --- NOVOS ENDPOINTS (OPERAÇÕES DE REDE) ---
+
+    /**
+     * UC08: Incluir Bicicleta na Rede de Totens
+     */
+    @PostMapping("/integrarNaRede")
+    public ResponseEntity<Void> integrarBicicletaNaRede(@Valid @RequestBody IntegrarBicicletaDTO input) {
+        bicicletaService.integrarBicicletaNaRede(input);
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * UC09: Retirar Bicicleta da Rede
+     */
+    @PostMapping("/retirarDaRede")
+    public ResponseEntity<Void> retirarBicicletaDaRede(@Valid @RequestBody RetirarBicicletaDTO input) {
+        bicicletaService.retirarBicicletaDaRede(input);
+        return ResponseEntity.ok().build();
+    }
+
+    /**
+     * Auxiliar: Alterar Status da Bicicleta
+     */
+    @PostMapping("/{id}/status/{acao}")
+    public ResponseEntity<BicicletaOutputDTO> alterarStatusBicicleta(@PathVariable Long id, @PathVariable String acao) {
+        BicicletaOutputDTO output = bicicletaService.alterarStatus(id, acao);
+        return ResponseEntity.ok(output);
     }
 }

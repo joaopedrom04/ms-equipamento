@@ -16,6 +16,10 @@ public class TrancaOutputDTO {
     private Integer anoDeFabricacao;
     private String status;
 
+    // --- NOVOS CAMPOS DE RELACIONAMENTO ---
+    private Long idTotem;     // Para saber em qual totem a tranca está instalada
+    private Long idBicicleta; // Para saber qual bicicleta está presa nela (se houver)
+
     /**
      * Construtor que facilita a conversão de Model (Entidade) para DTO.
      */
@@ -24,5 +28,17 @@ public class TrancaOutputDTO {
         this.modelo = tranca.getModelo();
         this.anoDeFabricacao = tranca.getAnoDeFabricacao();
         this.status = tranca.getStatus();
+
+        // Extração segura do ID do Totem
+        // (Pode ser null se a tranca acabou de ser criada ou foi aposentada)
+        if (tranca.getTotem() != null) {
+            this.idTotem = tranca.getTotem().getId();
+        }
+
+        // Extração segura do ID da Bicicleta
+        // (Pode ser null se a tranca estiver LIVRE)
+        if (tranca.getBicicleta() != null) {
+            this.idBicicleta = tranca.getBicicleta().getId();
+        }
     }
 }
