@@ -4,6 +4,9 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -35,13 +38,20 @@ public class Tranca {
     @NotBlank
     private String status; // Regra R1: Será definido como "nova" pelo Service
 
-    // TODO: Adicionar a relação com Totem (Many-to-One)
-    // @ManyToOne
-    // @JoinColumn(name = "totem_id")
-    // private Totem totem;
+    /**
+     * Relacionamento: Muitas Trancas pertencem a UM Totem.
+     * Cria a coluna "totem_id" no banco de dados.
+     */
+    @ManyToOne
+    @JoinColumn(name = "totem_id")
+    private Totem totem;
 
-    // TODO: Adicionar a relação com Bicicleta (One-to-One)
-    // @OneToOne
-    // @JoinColumn(name = "bicicleta_id")
-    // private Bicicleta bicicleta;
+    /**
+     * Relacionamento: Uma Tranca pode ter UMA Bicicleta presa nela.
+     * Cria a coluna "bicicleta_id" no banco de dados.
+     * Pode ser null (se a tranca estiver vazia).
+     */
+    @OneToOne
+    @JoinColumn(name = "bicicleta_id")
+    private Bicicleta bicicleta;
 }

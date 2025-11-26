@@ -2,9 +2,13 @@ package com.equipamento.ms_equipamento.service;
 
 import com.equipamento.ms_equipamento.dto.BicicletaInputDTO;
 import com.equipamento.ms_equipamento.dto.BicicletaOutputDTO;
+import com.equipamento.ms_equipamento.dto.IntegrarBicicletaDTO;
+import com.equipamento.ms_equipamento.dto.RetirarBicicletaDTO;
 import com.equipamento.ms_equipamento.exception.BicicletaException;
 import com.equipamento.ms_equipamento.model.Bicicleta;
+import com.equipamento.ms_equipamento.model.Tranca;
 import com.equipamento.ms_equipamento.repository.BicicletaRepository;
+import com.equipamento.ms_equipamento.repository.TrancaRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -12,16 +16,18 @@ import java.util.stream.Collectors;
 
 /**
  * Service (O "Cérebro" da Aplicação)
- * Toda a lógica de negócio do UC10 (Incluir) mora aqui.
+ * Toda a lógica de negócio do UC10 (Incluir) e UC08/UC09 (Operações de Rede) mora aqui.
  */
 @Service
 public class BicicletaService {
 
     private final BicicletaRepository bicicletaRepository;
+    private final TrancaRepository trancaRepository; // Injeção necessária para vincular bike à tranca
 
     // Usamos Injeção de Dependência via Construtor (melhor prática)
-    public BicicletaService(BicicletaRepository bicicletaRepository) {
+    public BicicletaService(BicicletaRepository bicicletaRepository, TrancaRepository trancaRepository) {
         this.bicicletaRepository = bicicletaRepository;
+        this.trancaRepository = trancaRepository;
     }
 
     /**
@@ -36,8 +42,8 @@ public class BicicletaService {
         bicicleta.setModelo(input.getModelo());
         bicicleta.setAno(input.getAno());
 
-        // 2. Aplicar a Regra de Negócio R1
-        bicicleta.setStatus("nova");
+        // 2. Aplicar a Regra de Negócio R1 (Swagger pede maiúsculo geralmente, mantendo padrão NOVA)
+        bicicleta.setStatus("NOVA");
 
         // 3. Chamar o "Porteiro" (Repository) para salvar no banco
         Bicicleta bicicletaSalva = bicicletaRepository.save(bicicleta);
@@ -46,7 +52,7 @@ public class BicicletaService {
         return new BicicletaOutputDTO(bicicletaSalva);
     }
 
-    // --- NOVOS MÉTODOS DO CRUD (INCREMENTO) ---
+    // --- MÉTODOS DO CRUD (INCREMENTO) ---
 
     /**
      * Lista todas as bicicletas cadastradas.
@@ -101,7 +107,91 @@ public class BicicletaService {
         encontrarBicicleta(id);
 
         // 2. Manda o Repository excluir
+        // Obs: Idealmente verificar se não está presa em tranca antes de deletar.
         bicicletaRepository.deleteById(id);
+    }
+
+    // --- NOVOS MÉTODOS (UC08, UC09 e Status) ---
+
+    /**
+     * UC08 - Incluir Bicicleta na Rede de Totens
+     * Reparador coloca a bicicleta na tranca.
+     */
+    public void integrarBicicletaNaRede(IntegrarBicicletaDTO input) {
+        // 1. Buscar Bicicleta
+        Bicicleta bicicleta = encontrarBicicleta(input.getIdBicicleta());
+
+        // 2. Validar Status da Bicicleta (Deve ser NOVA ou EM_REPARO)
+        String statusBike = bicicleta.getStatus().toUpperCase();
+        if (!"NOVA".equals(statusBike) && !"EM_REPARO".equals(statusBike) && !"EM REPARO".equals(statusBike)) {
+            throw new BicicletaException("Status da bicicleta inválido para integração. Deve ser NOVA ou EM_REPARO.");
+        }
+
+        // 3. Buscar Tranca
+        Tranca tranca = trancaRepository.findById(input.getIdTranca())
+                .orElseThrow(() -> new BicicletaException("Tranca não encontrada com ID: " + input.getIdTranca()));
+
+        // 4. Validar se Tranca está LIVRE (Status LIVRE e sem bicicleta presa)
+        if (tranca.getBicicleta() != null || !"LIVRE".equalsIgnoreCase(tranca.getStatus())) {
+            throw new BicicletaException("A Tranca informada não está livre para receber bicicleta.");
+        }
+
+        // 5. VINCULAR (A mágica acontece aqui)
+        tranca.setBicicleta(bicicleta); // Prende a bike na tranca
+        tranca.setStatus("OCUPADA");    // Tranca fica ocupada
+
+        bicicleta.setStatus("DISPONIVEL"); // Bike fica disponível para aluguel
+
+        // 6. Salvar (Salvando ambos para garantir consistência)
+        bicicletaRepository.save(bicicleta);
+        trancaRepository.save(tranca);
+
+        // TODO: Enviar email para funcionário via microsserviço Externo
+        System.out.println("Email enviado para funcionário " + input.getIdFuncionario());
+    }
+
+    /**
+     * UC09 - Retirar Bicicleta do Sistema de Totens para Reparo
+     * Reparador retira a bicicleta da tranca.
+     */
+    public void retirarBicicletaDaRede(RetirarBicicletaDTO input) {
+        // 1. Buscar Tranca
+        Tranca tranca = trancaRepository.findById(input.getIdTranca())
+                .orElseThrow(() -> new BicicletaException("Tranca não encontrada com ID: " + input.getIdTranca()));
+
+        // 2. Buscar Bicicleta
+        Bicicleta bicicleta = encontrarBicicleta(input.getIdBicicleta());
+
+        // 3. Validar se a bicicleta está REALMENTE nessa tranca
+        if (tranca.getBicicleta() == null || !tranca.getBicicleta().getId().equals(bicicleta.getId())) {
+            throw new BicicletaException("A bicicleta informada não está presa na tranca informada.");
+        }
+
+        // 4. DESVINCULAR
+        String acao = input.getStatusAcaoReparador().toUpperCase(); // APOSENTADA ou EM_REPARO
+
+        tranca.setBicicleta(null); // Solta a bike
+        tranca.setStatus("LIVRE"); // Tranca fica livre
+
+        bicicleta.setStatus(acao); // Atualiza status da bike (ex: EM_REPARO)
+
+        // 5. Salvar
+        bicicletaRepository.save(bicicleta);
+        trancaRepository.save(tranca);
+
+        // TODO: Enviar email
+        System.out.println("Email de retirada enviado para funcionário " + input.getIdFuncionario());
+    }
+
+    /**
+     * Método auxiliar para alterar status manualmente (Ex: Aposentar direto)
+     */
+    public BicicletaOutputDTO alterarStatus(Long id, String acao) {
+        Bicicleta bicicleta = encontrarBicicleta(id);
+        // Converte a ação (ex: APOSENTADA) para maiúsculo e seta
+        bicicleta.setStatus(acao.toUpperCase());
+        Bicicleta bicicletaSalva = bicicletaRepository.save(bicicleta);
+        return new BicicletaOutputDTO(bicicletaSalva);
     }
 
     /**
