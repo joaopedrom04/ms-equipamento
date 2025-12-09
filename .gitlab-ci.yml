@@ -2,7 +2,6 @@ image: maven:3.8-openjdk-17
 
 stages:
   - test-and-analyze
-  - deploy
 
 cache:
   key: "$CI_COMMIT_REF_SLUG"
@@ -19,22 +18,3 @@ test-and-analyze:
       -Dsonar.organization=$SONAR_ORGANIZATION
       -Dsonar.host.url=$SONAR_HOST_URL
       -Dsonar.token=$SONAR_TOKEN
-  #except:
-    #- main
-
-deploy-to-heroku:
-  stage: deploy
-  image: ruby:latest
-  script:
-    - echo "Instalando ferramenta de deploy (dpl)..."
-    - apt-get update -qy
-    - apt-get install -y ruby-dev
-    - gem install dpl
-    - echo "Iniciando deploy no Heroku..."
-    - >
-      dpl --provider=heroku 
-      --app=$HEROKU_APP_NAME 
-      --api-key=$HEROKU_API_KEY
-    - echo "Deploy no Heroku concluído."
-  only:
-    - main
